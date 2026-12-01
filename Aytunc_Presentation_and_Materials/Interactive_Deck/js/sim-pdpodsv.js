@@ -204,22 +204,25 @@
         // hexagon
         drawHex(ctx, 140, 135, 92, { W: 300, mode: c.mode, m: P.m, th: P.th, seq, sum, cur: cur.st, fs: 13 });
         // the three legs: which point of the DC link each output is connected to
-        const x0 = 400, y0 = 34, bw = 58, bh = 38, gy = 48, lvC = { 1: K.css('--lvP'), 0: K.css('--lvO'), '-1': K.css('--lvN') };
+        const x0 = 400, y0 = 62, bw = 58, bh = 34, gy = 42, lvC = { 1: K.css('--lvP'), 0: K.css('--lvO'), '-1': K.css('--lvN') };
         ctx.font = '600 14px ' + K.font; ctx.textBaseline = 'middle'; ctx.textAlign = 'right'; ctx.fillStyle = mut;
         [['P', '+400'], ['O', '0'], ['N', '−400']].forEach(([n, v], j) => ctx.fillText(n + '  ' + v, x0 - 10, y0 + j * gy + bh / 2));
         const phc = [K.css('--s2'), K.css('--s3'), K.css('--s4')];
         [0, 1, 2].forEach((k) => {
           const x = x0 + k * (bw + 16);
-          ctx.textAlign = 'center'; ctx.fillStyle = phc[k]; ctx.font = '700 15px ' + K.font; ctx.fillText('leg ' + 'abc'[k], x + bw / 2, y0 - 16);
+          ctx.textAlign = 'center'; ctx.fillStyle = phc[k]; ctx.font = '700 15px ' + K.font; ctx.fillText('leg ' + 'abc'[k], x + bw / 2, y0 - 46);
+          ctx.fillStyle = mut; ctx.font = '600 13px ' + K.font; ctx.fillText('r = ' + (r[k] >= 0 ? '+' : '−') + Math.abs(r[k]).toFixed(2), x + bw / 2, y0 - 28);
+          ctx.fillStyle = ink; ctx.font = '700 13px ' + K.font; ctx.fillText(r[k] >= 0 ? 'P ↔ O' : 'O ↔ N', x + bw / 2, y0 - 12);
           [1, 0, -1].forEach((lv, j) => {
-            const on = cur.st[k] === lv, y = y0 + j * gy;
+            const on = cur.st[k] === lv, y = y0 + j * gy, unused = r[k] >= 0 ? lv === -1 : lv === 1; // the level this leg cannot use in this period
+            ctx.globalAlpha = unused ? 0.35 : 1; ctx.setLineDash(unused ? [4, 3] : []);
             ctx.fillStyle = on ? lvC[lv] : 'transparent'; ctx.strokeStyle = on ? lvC[lv] : line; ctx.lineWidth = 1.5;
-            ctx.beginPath(); ctx.roundRect(x, y, bw, bh, 6); ctx.fill(); ctx.stroke();
-            ctx.fillStyle = on ? '#fff' : mut; ctx.font = '700 17px ' + K.font; ctx.fillText(LV[lv], x + bw / 2, y + bh / 2 + 1);
+            ctx.beginPath(); ctx.roundRect(x, y, bw, bh, 6); ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
+            ctx.fillStyle = on ? '#fff' : mut; ctx.font = '700 17px ' + K.font; ctx.fillText(LV[lv], x + bw / 2, y + bh / 2 + 1); ctx.globalAlpha = 1;
           });
         });
         const vab = (cur.st[0] - cur.st[1]) * VH;
-        const ty = y0 + 3 * gy + 22;
+        const ty = y0 + 2 * gy + bh + 24;
         ctx.textAlign = 'left'; ctx.fillStyle = ink; ctx.font = '700 22px ' + K.mono; ctx.fillText(cur.k, x0 - 60, ty);
         ctx.font = '600 16px ' + K.font; ctx.fillStyle = mut; ctx.fillText(vtype(cur.st) + ' vector', x0 - 60 + ctx.measureText('MMMM').width + 34, ty + 1);
         ctx.fillStyle = ink; ctx.font = '700 19px ' + K.font; ctx.fillText('v_ab = ' + K.fmtV(vab), x0 - 60, ty + 30);
