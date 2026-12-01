@@ -204,7 +204,7 @@
         // hexagon
         drawHex(ctx, 140, 135, 92, { W: 300, mode: c.mode, m: P.m, th: P.th, seq, sum, cur: cur.st, fs: 13 });
         // the three legs: which point of the DC link each output is connected to
-        const x0 = 400, y0 = 62, bw = 58, bh = 34, gy = 42, lvC = { 1: K.css('--lvP'), 0: K.css('--lvO'), '-1': K.css('--lvN') };
+        const x0 = 400, y0 = 60, bw = 58, bh = 32, gy = 39, lvC = { 1: K.css('--lvP'), 0: K.css('--lvO'), '-1': K.css('--lvN') };
         ctx.font = '600 14px ' + K.font; ctx.textBaseline = 'middle'; ctx.textAlign = 'right'; ctx.fillStyle = mut;
         [['P', '+400'], ['O', '0'], ['N', '−400']].forEach(([n, v], j) => ctx.fillText(n + '  ' + v, x0 - 10, y0 + j * gy + bh / 2));
         const phc = [K.css('--s2'), K.css('--s3'), K.css('--s4')];
@@ -222,12 +222,17 @@
           });
         });
         const vab = (cur.st[0] - cur.st[1]) * VH;
-        const ty = y0 + 2 * gy + bh + 24;
+        const ty = y0 + 2 * gy + bh + 22;
         ctx.textAlign = 'left'; ctx.fillStyle = ink; ctx.font = '700 22px ' + K.mono; ctx.fillText(cur.k, x0 - 60, ty);
         ctx.font = '600 16px ' + K.font; ctx.fillStyle = mut; ctx.fillText(vtype(cur.st) + ' vector', x0 - 60 + ctx.measureText('MMMM').width + 34, ty + 1);
-        ctx.fillStyle = ink; ctx.font = '700 19px ' + K.font; ctx.fillText('v_ab = ' + K.fmtV(vab), x0 - 60, ty + 30);
+        ctx.fillStyle = ink; ctx.font = '700 19px ' + K.font; ctx.fillText('v_ab = ' + K.fmtV(vab), x0 - 60, ty + 26);
         ctx.fillStyle = mut; ctx.font = '600 14px ' + K.font;
-        ctx.fillText('this period: ' + K.fmtV(sum.vmin) + ' … ' + K.fmtV(sum.vmax) + ' · ' + sum.vecs.length + ' distinct vectors', x0 - 60, ty + 56);
+        ctx.font = '600 13px ' + K.font;
+        ctx.fillText('this period: v_ab ' + K.fmtV(sum.vmin) + ' … ' + K.fmtV(sum.vmax) + ' · ' + sum.vecs.length + ' distinct arrows', x0 - 60, ty + 47);
+        const far = sum.vecs.reduce((a, v) => (Math.hypot(v.p[0], v.p[1]) > Math.hypot(a.p[0], a.p[1]) ? v : a));
+        const farLen = Math.hypot(far.p[0], far.p[1]), wasted = farLen > P.m + 0.7; // goes much farther out than v*
+        ctx.fillStyle = wasted ? K.css('--bad') : mut; ctx.font = (wasted ? '700' : '600') + ' 13px ' + K.font;
+        ctx.fillText('farthest arrow: ' + far.type + ' (|v| = ' + farLen.toFixed(2) + ')  vs  |v*| = ' + P.m.toFixed(2), x0 - 60, ty + 65);
         // time plots: carriers and references
         const xs = [], cU = [], cL = [];
         for (let q = 0; q <= 200; q++) { const t = q / 200, cc = car(t); xs.push(t); cU.push(cc); cL.push(c.mode === 'PD' ? cc - 1 : -cc); }
@@ -238,6 +243,11 @@
             ...r.map((x, k) => ({ x: [0, 1], y: [x, x], color: phc[k], width: 2.6 }))],
           title: c.mode === 'PD' ? 'Carriers (lower = shifted copy) and r_a, r_b, r_c' : 'Carriers (lower = mirror image) and r_a, r_b, r_c',
         });
+        // name each reference line at its right end: the lines are ordered by value, the lanes below by phase
+        const Yr = (v) => 296 + 80 - ((v + 1.08) / 2.16) * 80, lab = r.map((v, k) => ({ k, y: Yr(v) })).sort((u, v) => u.y - v.y);
+        for (let i = 1; i < lab.length; i++) if (lab[i].y - lab[i - 1].y < 13) lab[i].y = lab[i - 1].y + 13;
+        ctx.font = '700 13px ' + K.font; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        lab.forEach((l) => { ctx.fillStyle = phc[l.k]; ctx.fillText('r_' + 'abc'[l.k], bx + bwid + 6, l.y); });
         // pole voltages as three lanes
         const ly = 392, lh = 26, X = (t) => bx + t * bwid;
         ctx.strokeStyle = line; ctx.lineWidth = 1; ctx.strokeRect(bx + 0.5, ly + 0.5, bwid - 1, 3 * lh);
